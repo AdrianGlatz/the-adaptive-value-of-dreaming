@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+
 @dataclass
 class WorldConfig:
     width: int = 50
@@ -8,6 +9,7 @@ class WorldConfig:
     food_threshold: int = 240
     food_refill: int = 10
 
+
 @dataclass
 class OrganismConfig:
     max_energy: int = 100
@@ -15,6 +17,7 @@ class OrganismConfig:
     move_energy: int = 1
 
     perception_radius: int = 2
+
 
 @dataclass
 class DQNConfig:
@@ -26,12 +29,17 @@ class DQNConfig:
     epsilon_end: float = 0.05
     epsilon_decay_steps: int = 10000
 
+    hidden_size_1: int = 64
+    hidden_size_2: int = 32
+
+
 @dataclass
 class RewardConfig:
     move: float = -0.05
     border: float = -0.6
     food: float = 2.0
     death: float = -3.0
+
 
 @dataclass
 class ExperimentConfig:

@@ -3,13 +3,14 @@ import random
 import torch
 import torch.nn as nn
 
+
 class Brain(nn.Module):
     def __init__(self, config, input_size):
         super().__init__()
 
-        self.layer1 = nn.Linear(input_size, 64)
-        self.layer2 = nn.Linear(64, 32)
-        self.output = nn.Linear(32, 4)
+        self.layer1 = nn.Linear(input_size, config.hidden_size_1)
+        self.layer2 = nn.Linear(config.hidden_size_1, config.hidden_size_2)
+        self.output = nn.Linear(config.hidden_size_2, 4)
         self.optimizer = torch.optim.Adam(self.parameters(), lr=config.learning_rate)
 
     def forward(self, x):
@@ -30,10 +31,6 @@ class Brain(nn.Module):
 
         return action
 
-
-
-
-    
     def train_batch(self, batch, gamma):
         states = torch.stack([exp.state for exp in batch])
         next_states = torch.stack([exp.next_state for exp in batch])
@@ -43,9 +40,9 @@ class Brain(nn.Module):
         dones = torch.tensor([exp.done for exp in batch], dtype=torch.bool)
 
         predicted_q_values = self(states)
-        selected_q_values = predicted_q_values.gather(
-            1, actions.unsqueeze(1)
-        ).squeeze(1)
+        selected_q_values = predicted_q_values.gather(1, actions.unsqueeze(1)).squeeze(
+            1
+        )
 
         with torch.no_grad():
             next_q_values = self(next_states)
