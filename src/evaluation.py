@@ -26,10 +26,7 @@ class Evaluation:
         steps = 0
 
         while agent.alive and steps < max_steps:
-            reward = simulation.step(
-                training=False,
-                auto_reset=False
-            )[0]
+            reward = simulation.step(training=False, auto_reset=False)[0]
 
             total_reward += reward
             steps += 1
@@ -41,7 +38,7 @@ class Evaluation:
             "total_reward": total_reward,
             "food_count": food_count,
             "steps": steps,
-            "died": not agent.alive
+            "died": not agent.alive,
         }
 
     def evaluate_agent(self, simulation, steps=None):
@@ -54,10 +51,7 @@ class Evaluation:
         elapsed_steps = 0
 
         while elapsed_steps < steps:
-            episode = self.evaluate_episode(
-                simulation,
-                steps - elapsed_steps
-            )
+            episode = self.evaluate_episode(simulation, steps - elapsed_steps)
 
             total_reward += episode["total_reward"]
             food_count += episode["food_count"]
@@ -67,16 +61,13 @@ class Evaluation:
                 death_count += 1
                 survival_times.append(episode["steps"])
 
-        mean_survival = (
-            float(np.mean(survival_times))
-            if survival_times else None
-        )
+        mean_survival = float(np.mean(survival_times)) if survival_times else None
 
         return {
             "total_reward": total_reward,
             "food_count": food_count,
             "death_count": death_count,
-            "mean_survival": mean_survival
+            "mean_survival": mean_survival,
         }
 
     def evaluate_multiple_seeds(self, organism, seeds, steps=None):
@@ -84,32 +75,35 @@ class Evaluation:
             steps = self.simulation.config.evaluation_steps
         results = {}
 
-        for seed in seeds:
-            random.seed(seed)
-            np.random.seed(seed)
-            torch.manual_seed(seed)
+        python_state = random.getstate()
+        numpy_state = np.random.get_state()
+        torch_state = torch.get_rng_state()
 
-            world = World(self.simulation.config.world, seed=seed)
-            world.generate_food(self.simulation.config.world.initial_food)
+        try:
+            for seed in seeds:
+                random.seed(seed)
+                np.random.seed(seed)
+                torch.manual_seed(seed)
 
-            agent = Organism(
-                organism.start_position,
-                self.simulation.config.organism,
-                self.simulation.config.dqn,
-                self.simulation.config.reward
-            )
-            agent.brain.load_state_dict(organism.brain.state_dict())
-            agent.brain.eval()
+                world = World(self.simulation.config.world, seed=seed)
+                world.generate_food(self.simulation.config.world.initial_food)
 
-            test_simulation = Simulation(
-                world,
-                [agent],
-                self.simulation.config
-            )
+                agent = Organism(
+                    organism.start_position,
+                    self.simulation.config.organism,
+                    self.simulation.config.dqn,
+                    self.simulation.config.reward,
+                )
+                agent.brain.load_state_dict(organism.brain.state_dict())
+                agent.brain.eval()
 
-            results[seed] = self.evaluate_agent(test_simulation, steps)
+                test_simulation = Simulation(world, [agent], self.simulation.config)
 
-        return results
+                results[seed] = self.evaluate_agent(test_simulation, steps)
 
-        
+            return results
 
+        finally:
+            random.setstate(python_state)
+            np.random.set_state(numpy_state)
+            torch.set_rng_state(torch_state)

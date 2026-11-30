@@ -1,6 +1,10 @@
+import csv
+from pathlib import Path
+
 from config import ExperimentConfig
 from simulation import create_simulation
 from evaluation import Evaluation
+
 
 def print_results(title, results):
     print(f"\n{title}")
@@ -31,8 +35,28 @@ def run_experiment():
     results_before = evaluation.evaluate_multiple_seeds(agent, seeds)
     print_results("BEFORE TRAINING", results_before)
 
-    for _ in range(config.training_steps):
-        simulation.step(training=True)
+    history = []
+
+    for step in range(config.training_steps +1):
+        if step > 0:
+            simulation.step(training=True)
+
+        if step % config.evaluation_interval == 0:
+            results = evaluation.evaluate_multiple_seeds(agent, seeds)
+
+            total_food = sum(result["food_count"] for result in results.values())
+            average_food = total_food / len(results)
+
+            history.append({"step": step, "food": average_food})
+            print(f"Step: {step} | Average food: {average_food:.1f}")
+
+    output_path = Path("results/learning_curve.csv")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with output_path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=["step", "food"])
+        writer.writeheader()
+        writer.writerows(history)
 
     results_after = evaluation.evaluate_multiple_seeds(agent, seeds)
     print_results("AFTER TRAINING", results_after)

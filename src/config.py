@@ -51,3 +51,4 @@ class ExperimentConfig:
     training_steps: int = 10_000
     seed: int = 42
     evaluation_steps: int = 1000
+    evaluation_interval: int = 1_000
