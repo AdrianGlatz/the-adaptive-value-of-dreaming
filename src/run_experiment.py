@@ -24,8 +24,8 @@ def print_results(title, results):
         )
 
 
-def run_experiment():
-    config = ExperimentConfig()
+def run_experiment(training_seed):
+    config = ExperimentConfig(seed=training_seed)
     simulation = create_simulation(config)
     evaluation = Evaluation(simulation)
 
@@ -50,7 +50,7 @@ def run_experiment():
             history.append({"step": step, "food": average_food})
             print(f"Step: {step} | Average food: {average_food:.1f}")
 
-    output_path = Path("results/learning_curve.csv")
+    output_path = Path(f"results/dqn_seed_{training_seed}.csv")
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     with output_path.open("w", newline="", encoding="utf-8") as file:
@@ -63,4 +63,5 @@ def run_experiment():
 
 
 if __name__ == "__main__":
-    run_experiment()
+    for seed in [123, 456, 789]:
+        run_experiment(seed)
