@@ -1,15 +1,10 @@
 import random
 import torch
-from brain import Brain
+from rl.brain import Brain
 from typing import NamedTuple
 from collections import deque
 
-directions = {
-    "up": (0, -1),
-    "down": (0, 1),
-    "left": (-1, 0),
-    "right": (1, 0)
-}
+directions = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 
 
 class Experience(NamedTuple):
@@ -18,6 +13,7 @@ class Experience(NamedTuple):
     reward: float
     next_state: object
     done: bool
+
 
 class Organism:
     def __init__(self, position, config, dqn_config, reward_config):
@@ -38,7 +34,7 @@ class Organism:
     def move(self, direction, world):
         if not self.alive or self.energy <= 0:
             raise RuntimeError("Cannot move a dead organism")
-        
+
         dx, dy = directions[direction]
         new_x = self.x + dx
         new_y = self.y + dy
@@ -47,13 +43,11 @@ class Organism:
             self.x = new_x
             self.y = new_y
 
-
             self.energy -= self.config.move_energy
-            
+
             if (self.x, self.y) in world.foods:
                 self.energy = min(
-                    self.config.max_energy, 
-                    self.energy + self.config.food_energy
+                    self.config.max_energy, self.energy + self.config.food_energy
                 )
                 world.foods.remove((self.x, self.y))
                 reward = self.reward_config.food
@@ -73,22 +67,19 @@ class Organism:
                 return self.reward_config.death
             return self.reward_config.border
 
-
     def random_move(self, world):
         if self.energy < 0 or not self.alive:
             return
-        
+
         direction = random.choice(list(directions.keys()))
         self.move(direction, world)
-
 
     def perceive(self, world, radius):
         if self.energy < 0 or not self.alive:
             return None
         situation = world.get_perception(self, radius)
-        situation.append(self.energy/self.config.max_energy)
+        situation.append(self.energy / self.config.max_energy)
         return situation
-
 
     def thoughtful_move(self, world, radius, epsilon, training=True):
         if self.energy <= 0 or not self.alive:
@@ -106,19 +97,14 @@ class Organism:
         if done:
             next_state = torch.zeros_like(situation_tensor)
         else:
-            next_state = torch.tensor(
-                self.perceive(world, radius), dtype=torch.float32
-            )
+            next_state = torch.tensor(self.perceive(world, radius), dtype=torch.float32)
 
-        experience = Experience(
-            situation_tensor, action, reward, next_state, done
-        )
+        experience = Experience(situation_tensor, action, reward, next_state, done)
 
         if training:
             self.experience_buffer.append(experience)
 
         return experience, reward
-
 
     def thoughtful_moment(self, world, radius, gamma, epsilon, training=True):
         result = self.thoughtful_move(world, radius, epsilon, training)
@@ -129,7 +115,9 @@ class Organism:
         experience, reward = result
 
         if training and len(self.experience_buffer) >= self.dqn_config.batch_size:
-            batch = random.sample(list(self.experience_buffer), self.dqn_config.batch_size)
+            batch = random.sample(
+                list(self.experience_buffer), self.dqn_config.batch_size
+            )
             self.brain.train_batch(batch, gamma)
 
         return experience, reward
@@ -141,7 +129,3 @@ class Organism:
         self.energy = self.config.max_energy
 
         self.alive = True
-
-
-
-

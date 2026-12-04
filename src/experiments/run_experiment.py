@@ -3,7 +3,7 @@ from pathlib import Path
 
 from config import ExperimentConfig
 from simulation import create_simulation
-from evaluation import Evaluation
+from experiments.evaluation import Evaluation
 
 
 def print_results(title, results):
@@ -37,7 +37,7 @@ def run_experiment(training_seed):
 
     history = []
 
-    for step in range(config.training_steps +1):
+    for step in range(config.training_steps + 1):
         if step > 0:
             simulation.step(training=True)
 

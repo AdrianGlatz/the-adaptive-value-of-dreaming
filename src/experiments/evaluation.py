@@ -2,9 +2,9 @@ import random
 import numpy as np
 import torch
 
-from organism import Organism
+from agents.organism import Organism
 from simulation import Simulation
-from world import World
+from environment.world import World
 
 
 class Evaluation:

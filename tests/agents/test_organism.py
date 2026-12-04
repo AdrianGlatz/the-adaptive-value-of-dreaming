@@ -1,24 +1,16 @@
 import pytest
 
 from config import WorldConfig, OrganismConfig, DQNConfig, RewardConfig
-from organism import Organism
-from world import World
+from agents.organism import Organism
+from environment.world import World
 
 
 def create_organism(position=(2, 2)):
-    return Organism(
-        position,
-        OrganismConfig(),
-        DQNConfig(),
-        RewardConfig()
-    )
+    return Organism(position, OrganismConfig(), DQNConfig(), RewardConfig())
 
 
 def create_world(width=5, height=5, seed=42):
-    return World(
-        WorldConfig(width=width, height=height),
-        seed=seed
-    )
+    return World(WorldConfig(width=width, height=height), seed=seed)
 
 
 class TestOrganism:
@@ -42,8 +34,7 @@ class TestOrganism:
         assert organism.x == 3
 
         assert organism.energy == (
-            OrganismConfig().max_energy
-            - 2 * OrganismConfig().move_energy
+            OrganismConfig().max_energy - 2 * OrganismConfig().move_energy
         )
 
         assert organism.move("down", world) == RewardConfig().move
@@ -125,20 +116,12 @@ class TestOrganism:
         def always_move_right(state, epsilon):
             return 3
 
-        monkeypatch.setattr(
-            organism.brain,
-            "choose_action",
-            always_move_right
-        )
+        monkeypatch.setattr(organism.brain, "choose_action", always_move_right)
 
-        organism.thoughtful_move(
-            world, radius=2, epsilon=0.0, training=True
-        )
+        organism.thoughtful_move(world, radius=2, epsilon=0.0, training=True)
 
         assert len(organism.experience_buffer) == 1
 
-        organism.thoughtful_move(
-            world, radius=2, epsilon=0.0, training=False
-        )
+        organism.thoughtful_move(world, radius=2, epsilon=0.0, training=False)
 
         assert len(organism.experience_buffer) == 1

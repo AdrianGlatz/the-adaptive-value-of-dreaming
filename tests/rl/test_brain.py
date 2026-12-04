@@ -1,7 +1,8 @@
-from brain import Brain
+from rl.brain import Brain
 from config import DQNConfig, OrganismConfig
 import torch
-from organism import Experience
+from agents.organism import Experience
+
 
 def create_brain():
     organism_config = OrganismConfig()
@@ -22,7 +23,6 @@ class TestBrain:
 
         assert q_values.shape == (4,)
 
-
     def test_choose_action(self, monkeypatch):
         brain, input_size = create_brain()
 
@@ -36,7 +36,6 @@ class TestBrain:
 
         assert action == 2
 
-
     def test_train_batch(self):
         brain, input_size = create_brain()
 
@@ -45,7 +44,7 @@ class TestBrain:
             action=2,
             reward=5.0,
             next_state=torch.zeros(input_size),
-            done=True
+            done=True,
         )
 
         batch = [experience] * 4

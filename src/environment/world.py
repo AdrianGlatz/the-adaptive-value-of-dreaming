@@ -1,5 +1,6 @@
 import numpy as np
 
+
 class World:
 
     def __init__(self, config, seed=None):
@@ -11,7 +12,6 @@ class World:
 
         self.seed = seed
         self.rng = np.random.default_rng(seed)
-
 
     def generate_food(self, amount):
         placed = 0
@@ -27,14 +27,13 @@ class World:
                 placed += 1
                 self.foods.add((x, y))
 
-
     def get_perception(self, organism, radius):
         perception = []
         for dy in range(-radius, radius + 1):
             for dx in range(-radius, radius + 1):
                 x = organism.x + dx
                 y = organism.y + dy
-                if  not 0 <= x < self.width or not 0 <= y < self.height:
+                if not 0 <= x < self.width or not 0 <= y < self.height:
                     perception.append(-1)
                 elif (x, y) in self.foods:
                     perception.append(1)

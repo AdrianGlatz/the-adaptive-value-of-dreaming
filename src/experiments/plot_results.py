@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 import statistics
 
+
 def load_results(path):
     steps = []
     food = []
@@ -13,7 +14,6 @@ def load_results(path):
             steps.append(int(row["step"]))
             food.append(float(row["food"]))
     return steps, food
-
 
 
 def visualize_plot_results():
@@ -36,7 +36,12 @@ def visualize_plot_results():
     stdev_food = [statistics.stdev(food_list) for food_list in zip(*all_food)]
 
     plt.plot(steps, mean_food, marker="o")
-    plt.fill_between(steps, [m - s for m, s in zip(mean_food, stdev_food)], [m + s for m, s in zip(mean_food, stdev_food)], alpha=0.2)
+    plt.fill_between(
+        steps,
+        [m - s for m, s in zip(mean_food, stdev_food)],
+        [m + s for m, s in zip(mean_food, stdev_food)],
+        alpha=0.2,
+    )
     plt.xlabel("Training Steps")
     plt.ylabel("Average Food per 1000 Evaluation Steps")
     plt.title("Learning Curve")

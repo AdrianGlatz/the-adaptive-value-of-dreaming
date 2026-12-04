@@ -2,8 +2,8 @@ import random
 import torch
 
 from config import ExperimentConfig
-from world import World
-from organism import Organism
+from environment.world import World
+from agents.organism import Organism
 
 
 class Simulation:
@@ -21,7 +21,8 @@ class Simulation:
                 dqn.epsilon_end,
                 dqn.epsilon_start
                 - (dqn.epsilon_start - dqn.epsilon_end)
-                * self.steps / dqn.epsilon_decay_steps
+                * self.steps
+                / dqn.epsilon_decay_steps,
             )
         else:
             epsilon = 0.0
@@ -37,11 +38,7 @@ class Simulation:
                     continue
 
             result = organism.thoughtful_moment(
-                self.world,
-                organism.range,
-                self.config.dqn.gamma,
-                epsilon,
-                training
+                self.world, organism.range, self.config.dqn.gamma, epsilon, training
             )
 
             rewards.append(result[1] if result is not None else None)
@@ -61,16 +58,8 @@ def create_simulation(config: ExperimentConfig):
     world = World(config.world, seed=config.seed)
     world.generate_food(config.world.initial_food)
 
-    position = (
-        world.width // 2,
-        world.height // 2
-    )
+    position = (world.width // 2, world.height // 2)
 
-    organism = Organism(
-        position,
-        config.organism,
-        config.dqn,
-        config.reward
-    )
+    organism = Organism(position, config.organism, config.dqn, config.reward)
 
     return Simulation(world, [organism], config)

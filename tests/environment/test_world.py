@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from config import WorldConfig
-from world import World
+from environment.world import World
 
 
 class TestWorld:
@@ -74,11 +74,7 @@ class TestWorld:
 
         perception = world.get_perception(agent, radius=1)
 
-        assert perception == [
-            0, 0, 0,
-            0, 0, 1,
-            0, 0, 0
-        ]
+        assert perception == [0, 0, 0, 0, 0, 1, 0, 0, 0]
 
     def test_perception_at_boundary(self):
         world = World(WorldConfig(width=5, height=5))
@@ -86,8 +82,4 @@ class TestWorld:
 
         perception = world.get_perception(agent, radius=1)
 
-        assert perception == [
-            -1, -1, -1,
-            -1,  0,  0,
-            -1,  0,  0
-        ]
+        assert perception == [-1, -1, -1, -1, 0, 0, -1, 0, 0]
