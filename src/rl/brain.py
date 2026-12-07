@@ -1,23 +1,28 @@
 import random
-
 import torch
 import torch.nn as nn
+
+from rl.q_network import QNetwork
 
 
 class Brain(nn.Module):
     def __init__(self, config, input_size):
         super().__init__()
 
-        self.layer1 = nn.Linear(input_size, config.hidden_size_1)
-        self.layer2 = nn.Linear(config.hidden_size_1, config.hidden_size_2)
-        self.output = nn.Linear(config.hidden_size_2, 4)
-        self.optimizer = torch.optim.Adam(self.parameters(), lr=config.learning_rate)
+        self.online_network = QNetwork(config, input_size, 4)
+        self.target_network = QNetwork(config, input_size, 4)
+
+        self.target_network.load_state_dict(self.online_network.state_dict())
+        self.target_network.requires_grad_(False)
+
+        self.optimizer = torch.optim.Adam(
+            self.online_network.parameters(), lr=config.learning_rate
+        )
+        self.target_update_interval = config.target_update_interval
+        self.update_count = 0
 
     def forward(self, x):
-        x = torch.relu(self.layer1(x))
-        x = torch.relu(self.layer2(x))
-        x = self.output(x)
-        return x
+        return self.online_network(x)
 
     def choose_action(self, state, epsilon):
 
@@ -45,7 +50,7 @@ class Brain(nn.Module):
         )
 
         with torch.no_grad():
-            next_q_values = self(next_states)
+            next_q_values = self.target_network(next_states)
             max_next_q = next_q_values.max(dim=1).values
             targets = rewards + gamma * max_next_q * (~dones).float()
 
@@ -55,5 +60,10 @@ class Brain(nn.Module):
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
+        self.update_count += 1
+
+        # Update target network if needed
+        if self.update_count % self.target_update_interval == 0:
+            self.target_network.load_state_dict(self.online_network.state_dict())
 
         return loss.item()

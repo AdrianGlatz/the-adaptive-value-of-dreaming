@@ -28,6 +28,7 @@ class DQNConfig:
     epsilon_start: float = 1.0
     epsilon_end: float = 0.05
     epsilon_decay_steps: int = 10000
+    target_update_interval: int = 500
 
     hidden_size_1: int = 64
     hidden_size_2: int = 32

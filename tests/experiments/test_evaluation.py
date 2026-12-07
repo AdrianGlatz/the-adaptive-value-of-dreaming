@@ -20,7 +20,7 @@ def create_test_simulation(initial_food=0, max_energy=100):
     return simulation
 
 
-class TestEvalauation:
+class TestEvaluation:
 
     def test_evaluate_episode(self, monkeypatch):
         simulation = create_test_simulation()

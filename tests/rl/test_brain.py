@@ -49,8 +49,54 @@ class TestBrain:
 
         batch = [experience] * 4
 
-        bias_before = brain.output.bias.detach().clone()
+        bias_before = brain.online_network.output.bias.detach().clone()
 
         brain.train_batch(batch, gamma=0.9)
 
-        assert not torch.equal(bias_before, brain.output.bias)
+        assert not torch.equal(bias_before, brain.online_network.output.bias)
+
+    def test_target_initialization(self):
+        brain, _ = create_brain()
+
+        for param_online, param_target in zip(
+            brain.online_network.parameters(), brain.target_network.parameters()
+        ):
+            assert torch.equal(param_online, param_target)
+
+    def test_target_frozen(self):
+        brain, _ = create_brain()
+
+        for param in brain.target_network.parameters():
+            assert not param.requires_grad
+
+    def test_target_update(self):
+        brain, input_size = create_brain()
+
+        experience = Experience(
+            state=torch.zeros(input_size),
+            action=2,
+            reward=5.0,
+            next_state=torch.zeros(input_size),
+            done=True,
+        )
+
+        batch = [experience] * 4
+
+        bias_before = brain.target_network.output.bias.detach().clone()
+
+        brain.target_update_interval = 2
+
+        
+        brain.train_batch(batch, gamma=0.9)
+        bias_after = brain.target_network.output.bias.detach().clone()
+        assert torch.equal(bias_before, bias_after)
+
+        brain.train_batch(batch, gamma=0.9)
+        bias_after = brain.target_network.output.bias.detach().clone()
+        assert not torch.equal(bias_before, bias_after)
+
+        for param_online, param_target in zip(
+                    brain.online_network.parameters(), brain.target_network.parameters()
+                ):
+                    assert torch.equal(param_online, param_target)
+        
