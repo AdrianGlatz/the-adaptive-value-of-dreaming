@@ -8,7 +8,7 @@ from experiments.evaluation import Evaluation
 
 def print_results(title, results):
     print(f"\n{title}")
-    print(f"{'Seed':<8} {'Reward':>10} {'Food':>8} {'Deaths':>8} {'Survival':>10}")
+    print(f"{'Seed':<8} {'Reward':>10} {'Food':>8} {'Deaths':>8} {'Survival':>8} {'Revisit':>8} {'Unique':>10}")
     print("-" * 50)
 
     for seed, result in results.items():
@@ -20,7 +20,9 @@ def print_results(title, results):
             f"{result['total_reward']:>10.2f} "
             f"{result['food_count']:>8} "
             f"{result['death_count']:>8} "
-            f"{survival:>10}"
+            f"{survival:>8}"
+            f"{result['revisit_ratio']:>8.3f} "
+            f"{result['unique_position_ratio']:>10.3f}"
         )
 
 
@@ -47,14 +49,18 @@ def run_experiment(training_seed):
             total_food = sum(result["food_count"] for result in results.values())
             average_food = total_food / len(results)
 
-            history.append({"step": step, "food": average_food})
-            print(f"Step: {step} | Average food: {average_food:.1f}")
+            average_revisit = sum(result["revisit_ratio"] for result in results.values()) / len(results)
+            average_unique = sum(result["unique_position_ratio"] for result in results.values()) / len(results)
+
+            history.append({"step": step, "food": average_food, "revisit": average_revisit, "unique": average_unique})
+            print(f"Step: {step} | Average food: {average_food:.1f}"
+                  f" | Average revisit: {average_revisit:.3f} | Average unique: {average_unique:.3f}")
 
     output_path = Path(f"results/dqn_seed_{training_seed}.csv")
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     with output_path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=["step", "food"])
+        writer = csv.DictWriter(file, fieldnames=["step", "food", "revisit", "unique"])
         writer.writeheader()
         writer.writerows(history)
 

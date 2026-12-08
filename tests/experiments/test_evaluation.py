@@ -69,7 +69,21 @@ class TestEvaluation:
         results = evaluation.evaluate_multiple_seeds(organism, seeds, steps=10)
 
         assert set(results.keys()) == set(seeds)
-        expected_keys = {"total_reward", "food_count", "death_count", "mean_survival"}
+        expected_keys = {"total_reward", "food_count", "death_count", "mean_survival",
+                         "revisit_ratio", "unique_position_ratio"}
 
         for result in results.values():
             assert set(result.keys()) == expected_keys
+
+    def test_unique_position_ratio_and_revisit_ratio(self):
+        positions = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]
+        unique_ratio = Evaluation.calculate_unique_position_ratio(positions)
+        revisit_ratio = Evaluation.calculate_revisit_ratio(positions)
+
+        assert unique_ratio == pytest.approx(4 / 5)
+        assert revisit_ratio == pytest.approx(1 / 4)
+
+        revisit_ratio = Evaluation.calculate_revisit_ratio(positions, 3)
+        assert revisit_ratio == 0.0
+
+        
