@@ -105,9 +105,9 @@ class TestOrganism:
 
         perception = organism.perceive(world, radius=2)
 
-        assert len(perception) == 26
+        assert len(perception) == 42
         assert perception[13] == 1
-        assert perception[-1] == pytest.approx(0.5)
+        assert perception[25] == pytest.approx(0.5)
 
     def test_experience_buffer(self, monkeypatch):
         organism = create_organism()
@@ -125,3 +125,23 @@ class TestOrganism:
         organism.thoughtful_move(world, radius=2, epsilon=0.0, training=False)
 
         assert len(organism.experience_buffer) == 1
+
+    def test_action_history(self, monkeypatch):
+        organism = create_organism()
+        world = create_world()
+
+        def always_move_right(state, epsilon):
+            return 3
+
+        monkeypatch.setattr(organism.brain, "choose_action", always_move_right)
+
+        for _ in range(OrganismConfig().memory_length + 1):
+            organism.thoughtful_move(world, radius=2, epsilon=0.0, training=False)
+
+        assert len(organism.action_history) == OrganismConfig().memory_length
+        assert all(action == 3 for action in organism.action_history)
+        assert organism.encode_action_history() == (
+            [0, 0, 0, 1] * OrganismConfig().memory_length
+        )
+        organism.reset()
+        assert len(organism.action_history) == 0

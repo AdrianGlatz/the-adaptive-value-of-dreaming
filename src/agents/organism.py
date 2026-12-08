@@ -27,9 +27,14 @@ class Organism:
         self.alive = True
 
         self.range = config.perception_radius
-        input_size = (2 * config.perception_radius + 1) ** 2 + 1
+        input_size = (
+            (2 * config.perception_radius + 1) ** 2
+            + 1
+            + config.memory_length * len(directions)
+        )
         self.brain = Brain(dqn_config, input_size)
         self.experience_buffer = deque(maxlen=dqn_config.replay_capacity)
+        self.action_history = deque(maxlen=config.memory_length)
 
     def move(self, direction, world):
         if not self.alive or self.energy <= 0:
@@ -79,6 +84,7 @@ class Organism:
             return None
         situation = world.get_perception(self, radius)
         situation.append(self.energy / self.config.max_energy)
+        situation.extend(self.encode_action_history())
         return situation
 
     def thoughtful_move(self, world, radius, epsilon, training=True):
@@ -92,6 +98,7 @@ class Organism:
         direction = list(directions.keys())[action]
 
         reward = self.move(direction, world)
+        self.action_history.append(action)
         done = not self.alive
 
         if done:
@@ -127,5 +134,16 @@ class Organism:
         self.y = self.start_position[1]
 
         self.energy = self.config.max_energy
-
         self.alive = True
+        self.action_history.clear()
+
+    def encode_action_history(self):
+        missing_actions = self.config.memory_length - len(self.action_history)
+        encoded_history = [0] * (missing_actions * len(directions))
+
+        for action in self.action_history:
+            one_hot = [0] * len(directions)
+            one_hot[action] = 1
+            encoded_history.extend(one_hot)
+
+        return encoded_history

@@ -17,6 +17,7 @@ class OrganismConfig:
     move_energy: int = 1
 
     perception_radius: int = 2
+    memory_length: int = 4
 
 
 @dataclass
