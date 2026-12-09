@@ -1,3 +1,4 @@
+from math import gamma
 import random
 import torch
 from rl.brain import Brain
@@ -16,10 +17,11 @@ class Experience(NamedTuple):
 
 
 class Organism:
-    def __init__(self, position, config, dqn_config, reward_config):
+    def __init__(self, position, config, dqn_config, reward_config, sleep_config):
         self.config = config
         self.dqn_config = dqn_config
         self.reward_config = reward_config
+        self.sleep_config = sleep_config
 
         self.x, self.y = position
         self.start_position = position
@@ -35,6 +37,25 @@ class Organism:
         self.brain = Brain(dqn_config, input_size)
         self.experience_buffer = deque(maxlen=dqn_config.replay_capacity)
         self.action_history = deque(maxlen=config.memory_length)
+        self.sleeping = False
+        self.phase_steps = 0
+
+    def step(self, world, gamma, epsilon, training=True):
+        if not self.alive or self.energy <= 0:
+            return None
+        
+        if self.sleeping:
+            if training:
+                self.learn(gamma)
+            reward = 0.0
+        else:
+            result = self.thoughtful_moment(world, self.range, gamma, epsilon, training)
+            reward = result[1] if result is not None else 0.0
+
+        if self.alive and self.energy > 0:
+            self.update_sleep_state()
+
+        return reward
 
     def move(self, direction, world):
         if not self.alive or self.energy <= 0:
@@ -119,15 +140,10 @@ class Organism:
         if result is None:
             return None
 
-        experience, reward = result
+        if training:
+            self.learn(gamma)
 
-        if training and len(self.experience_buffer) >= self.dqn_config.batch_size:
-            batch = random.sample(
-                list(self.experience_buffer), self.dqn_config.batch_size
-            )
-            self.brain.train_batch(batch, gamma)
-
-        return experience, reward
+        return result
 
     def reset(self):
         self.x = self.start_position[0]
@@ -136,6 +152,8 @@ class Organism:
         self.energy = self.config.max_energy
         self.alive = True
         self.action_history.clear()
+        self.phase_steps = 0
+        self.sleeping = False
 
     def encode_action_history(self):
         missing_actions = self.config.memory_length - len(self.action_history)
@@ -147,3 +165,25 @@ class Organism:
             encoded_history.extend(one_hot)
 
         return encoded_history
+
+    def learn(self, gamma):
+        if len(self.experience_buffer) >= self.dqn_config.batch_size:
+            batch = random.sample(
+                list(self.experience_buffer), self.dqn_config.batch_size
+            )
+            self.brain.train_batch(batch, gamma)
+
+    def update_sleep_state(self):
+        if not self.sleep_config.enabled:
+            return
+
+        self.phase_steps += 1
+
+        if self.sleeping:
+            if self.phase_steps >= self.sleep_config.sleep_duration:
+                self.sleeping = False
+                self.phase_steps = 0
+        else:
+            if self.phase_steps >= self.sleep_config.wake_duration:
+                self.sleeping = True
+                self.phase_steps = 0

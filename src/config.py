@@ -16,8 +16,8 @@ class OrganismConfig:
     food_energy: int = 10
     move_energy: int = 1
 
-    perception_radius: int = 2
-    memory_length: int = 4
+    perception_radius: int = 6
+    memory_length: int = 8
 
 
 @dataclass
@@ -44,12 +44,19 @@ class RewardConfig:
 
 
 @dataclass
+class SleepConfig:
+    enabled: bool = True
+    wake_duration: int = 100
+    sleep_duration: int = 20
+
+
+@dataclass
 class ExperimentConfig:
     world: WorldConfig = field(default_factory=WorldConfig)
     organism: OrganismConfig = field(default_factory=OrganismConfig)
     dqn: DQNConfig = field(default_factory=DQNConfig)
     reward: RewardConfig = field(default_factory=RewardConfig)
-
+    sleep: SleepConfig = field(default_factory=SleepConfig)
     training_steps: int = 10_000
     seed: int = 42
     evaluation_steps: int = 1000

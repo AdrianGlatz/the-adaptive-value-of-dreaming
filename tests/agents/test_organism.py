@@ -1,12 +1,18 @@
 import pytest
 
-from config import WorldConfig, OrganismConfig, DQNConfig, RewardConfig
-from agents.organism import Organism
+from config import WorldConfig, OrganismConfig, DQNConfig, RewardConfig, SleepConfig
+from agents.organism import Organism, directions
 from environment.world import World
 
 
 def create_organism(position=(2, 2)):
-    return Organism(position, OrganismConfig(), DQNConfig(), RewardConfig())
+    return Organism(
+        position,
+        OrganismConfig(perception_radius=2, memory_length=4),
+        DQNConfig(),
+        RewardConfig(),
+        SleepConfig(enabled=False),
+    )
 
 
 def create_world(width=5, height=5, seed=42):
@@ -103,11 +109,22 @@ class TestOrganism:
         organism.energy = 50
         world.foods.add((3, 2))
 
-        perception = organism.perceive(world, radius=2)
+        radius = organism.config.perception_radius
+        perception = organism.perceive(world, radius=radius)
 
-        assert len(perception) == 42
-        assert perception[13] == 1
-        assert perception[25] == pytest.approx(0.5)
+        expected_size = (
+            (2 * organism.config.perception_radius + 1) ** 2
+            + 1
+            + organism.config.memory_length * len(directions)
+        )
+
+        width = 2 * radius + 1
+        food_index = radius * width + radius + 1
+        energy_index = width**2
+
+        assert len(perception) == expected_size
+        assert perception[food_index] == 1
+        assert perception[energy_index] == pytest.approx(0.5)
 
     def test_experience_buffer(self, monkeypatch):
         organism = create_organism()
@@ -135,13 +152,13 @@ class TestOrganism:
 
         monkeypatch.setattr(organism.brain, "choose_action", always_move_right)
 
-        for _ in range(OrganismConfig().memory_length + 1):
+        for _ in range(organism.config.memory_length + 1):
             organism.thoughtful_move(world, radius=2, epsilon=0.0, training=False)
 
-        assert len(organism.action_history) == OrganismConfig().memory_length
+        assert len(organism.action_history) == 4
         assert all(action == 3 for action in organism.action_history)
         assert organism.encode_action_history() == (
-            [0, 0, 0, 1] * OrganismConfig().memory_length
+            [0, 0, 0, 1] * organism.config.memory_length
         )
         organism.reset()
         assert len(organism.action_history) == 0

@@ -37,11 +37,11 @@ class Simulation:
                     rewards.append(None)
                     continue
 
-            result = organism.thoughtful_moment(
-                self.world, organism.range, self.config.dqn.gamma, epsilon, training
+            reward = organism.step(
+                self.world, self.config.dqn.gamma, epsilon, training
             )
 
-            rewards.append(result[1] if result is not None else None)
+            rewards.append(reward)
 
         self.steps += 1
 
@@ -60,6 +60,6 @@ def create_simulation(config: ExperimentConfig):
 
     position = (world.width // 2, world.height // 2)
 
-    organism = Organism(position, config.organism, config.dqn, config.reward)
+    organism = Organism(position, config.organism, config.dqn, config.reward, config.sleep)
 
     return Simulation(world, [organism], config)

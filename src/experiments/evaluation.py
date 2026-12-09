@@ -11,7 +11,6 @@ class Evaluation:
     def __init__(self, simulation):
         self.simulation = simulation
 
-
     def evaluate_episode(self, simulation, max_steps=None):
         if max_steps is None:
             max_steps = simulation.config.evaluation_steps
@@ -76,8 +75,12 @@ class Evaluation:
                 survival_times.append(episode["steps"])
 
         mean_survival = float(np.mean(survival_times)) if survival_times else None
-        revisit_ratio = weighted_revisit_sum / elapsed_steps if elapsed_steps > 0 else 0.0
-        unique_position_ratio = weighted_unique_sum / total_positions if total_positions > 0 else 0.0
+        revisit_ratio = (
+            weighted_revisit_sum / elapsed_steps if elapsed_steps > 0 else 0.0
+        )
+        unique_position_ratio = (
+            weighted_unique_sum / total_positions if total_positions > 0 else 0.0
+        )
 
         return {
             "total_reward": total_reward,
@@ -87,7 +90,6 @@ class Evaluation:
             "revisit_ratio": revisit_ratio,
             "unique_position_ratio": unique_position_ratio,
         }
-        
 
     def evaluate_multiple_seeds(self, organism, seeds, steps=None):
         if steps is None:
@@ -112,6 +114,7 @@ class Evaluation:
                     self.simulation.config.organism,
                     self.simulation.config.dqn,
                     self.simulation.config.reward,
+                    self.simulation.config.sleep,
                 )
                 agent.brain.load_state_dict(organism.brain.state_dict())
                 agent.brain.eval()
@@ -141,7 +144,7 @@ class Evaluation:
 
         revisit_count = 0
         for i in range(1, len(positions)):
-            current_window = positions[max(0, i - window_size):i]
+            current_window = positions[max(0, i - window_size) : i]
             if positions[i] in current_window:
                 revisit_count += 1
         return revisit_count / (len(positions) - 1)
