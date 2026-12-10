@@ -1,11 +1,9 @@
-from math import gamma
 import random
 import torch
 from rl.brain import Brain
 from typing import NamedTuple
 from collections import deque
-
-directions = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+from agents.actions import DIRECTIONS
 
 
 class Experience(NamedTuple):
@@ -32,7 +30,7 @@ class Organism:
         input_size = (
             (2 * config.perception_radius + 1) ** 2
             + 1
-            + config.memory_length * len(directions)
+            + config.memory_length * len(DIRECTIONS)
         )
         self.brain = Brain(dqn_config, input_size)
         self.experience_buffer = deque(maxlen=dqn_config.replay_capacity)
@@ -40,28 +38,11 @@ class Organism:
         self.sleeping = False
         self.phase_steps = 0
 
-    def step(self, world, gamma, epsilon, training=True):
-        if not self.alive or self.energy <= 0:
-            return None
-        
-        if self.sleeping:
-            if training:
-                self.learn(gamma)
-            reward = 0.0
-        else:
-            result = self.thoughtful_moment(world, self.range, gamma, epsilon, training)
-            reward = result[1] if result is not None else 0.0
-
-        if self.alive and self.energy > 0:
-            self.update_sleep_state()
-
-        return reward
-
     def move(self, direction, world):
         if not self.alive or self.energy <= 0:
             raise RuntimeError("Cannot move a dead organism")
 
-        dx, dy = directions[direction]
+        dx, dy = DIRECTIONS[direction]
         new_x = self.x + dx
         new_y = self.y + dy
 
@@ -97,7 +78,7 @@ class Organism:
         if self.energy < 0 or not self.alive:
             return
 
-        direction = random.choice(list(directions.keys()))
+        direction = random.choice(list(DIRECTIONS.keys()))
         self.move(direction, world)
 
     def perceive(self, world, radius):
@@ -108,7 +89,7 @@ class Organism:
         situation.extend(self.encode_action_history())
         return situation
 
-    def thoughtful_move(self, world, radius, epsilon, training=True):
+    def thoughtful_move(self, world, radius, epsilon):
         if self.energy <= 0 or not self.alive:
             return None
 
@@ -116,34 +97,17 @@ class Organism:
         situation_tensor = torch.tensor(situation, dtype=torch.float32)
 
         action = self.brain.choose_action(situation_tensor, epsilon)
-        direction = list(directions.keys())[action]
+        direction = list(DIRECTIONS.keys())[action]
 
         reward = self.move(direction, world)
         self.action_history.append(action)
-        done = not self.alive
+        
 
-        if done:
-            next_state = torch.zeros_like(situation_tensor)
-        else:
-            next_state = torch.tensor(self.perceive(world, radius), dtype=torch.float32)
+        return situation_tensor, action, reward
 
-        experience = Experience(situation_tensor, action, reward, next_state, done)
-
-        if training:
+    def store_experience(self, state, action, reward, next_state, done):
+            experience = Experience(state, action, reward, next_state, done)
             self.experience_buffer.append(experience)
-
-        return experience, reward
-
-    def thoughtful_moment(self, world, radius, gamma, epsilon, training=True):
-        result = self.thoughtful_move(world, radius, epsilon, training)
-
-        if result is None:
-            return None
-
-        if training:
-            self.learn(gamma)
-
-        return result
 
     def reset(self):
         self.x = self.start_position[0]
@@ -157,10 +121,10 @@ class Organism:
 
     def encode_action_history(self):
         missing_actions = self.config.memory_length - len(self.action_history)
-        encoded_history = [0] * (missing_actions * len(directions))
+        encoded_history = [0] * (missing_actions * len(DIRECTIONS))
 
         for action in self.action_history:
-            one_hot = [0] * len(directions)
+            one_hot = [0] * len(DIRECTIONS)
             one_hot[action] = 1
             encoded_history.extend(one_hot)
 

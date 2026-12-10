@@ -1,7 +1,8 @@
 import pytest
 
 from config import WorldConfig, OrganismConfig, DQNConfig, RewardConfig, SleepConfig
-from agents.organism import Organism, directions
+from agents.organism import Organism
+from agents.actions import DIRECTIONS
 from environment.world import World
 
 
@@ -115,7 +116,7 @@ class TestOrganism:
         expected_size = (
             (2 * organism.config.perception_radius + 1) ** 2
             + 1
-            + organism.config.memory_length * len(directions)
+            + organism.config.memory_length * len(DIRECTIONS)
         )
 
         width = 2 * radius + 1
@@ -130,16 +131,19 @@ class TestOrganism:
         organism = create_organism()
         world = create_world()
 
-        def always_move_right(state, epsilon):
-            return 3
+        monkeypatch.setattr(
+            organism.brain, "choose_action", lambda state, epsilon: 3
+        )
 
-        monkeypatch.setattr(organism.brain, "choose_action", always_move_right)
+        state, action, reward = organism.thoughtful_move(
+            world, radius=2, epsilon=0.0
+        )
 
-        organism.thoughtful_move(world, radius=2, epsilon=0.0, training=True)
+        assert len(organism.experience_buffer) == 0
 
-        assert len(organism.experience_buffer) == 1
-
-        organism.thoughtful_move(world, radius=2, epsilon=0.0, training=False)
+        organism.store_experience(
+            state, action, reward, state.clone(), False
+        )
 
         assert len(organism.experience_buffer) == 1
 
@@ -153,7 +157,7 @@ class TestOrganism:
         monkeypatch.setattr(organism.brain, "choose_action", always_move_right)
 
         for _ in range(organism.config.memory_length + 1):
-            organism.thoughtful_move(world, radius=2, epsilon=0.0, training=False)
+            organism.thoughtful_move(world, radius=2, epsilon=0.0)
 
         assert len(organism.action_history) == 4
         assert all(action == 3 for action in organism.action_history)
