@@ -29,6 +29,7 @@ class Organism:
         self.range = config.perception_radius
         input_size = (
             (2 * config.perception_radius + 1) ** 2
+            + 3
             + 1
             + config.memory_length * len(DIRECTIONS)
         )
@@ -85,6 +86,7 @@ class Organism:
         if self.energy < 0 or not self.alive:
             return None
         situation = world.get_perception(self, radius)
+        situation.extend(world.get_predator_perception(self, radius))
         situation.append(self.energy / self.config.max_energy)
         situation.extend(self.encode_action_history())
         return situation
@@ -101,13 +103,12 @@ class Organism:
 
         reward = self.move(direction, world)
         self.action_history.append(action)
-        
 
         return situation_tensor, action, reward
 
     def store_experience(self, state, action, reward, next_state, done):
-            experience = Experience(state, action, reward, next_state, done)
-            self.experience_buffer.append(experience)
+        experience = Experience(state, action, reward, next_state, done)
+        self.experience_buffer.append(experience)
 
     def reset(self):
         self.x = self.start_position[0]

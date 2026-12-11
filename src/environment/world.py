@@ -9,6 +9,7 @@ class World:
         self.width = config.width
         self.grid = np.zeros((config.height, config.width), dtype=int)
         self.foods = set()
+        self.predators = []
 
         self.seed = seed
         self.rng = np.random.default_rng(seed)
@@ -40,3 +41,25 @@ class World:
                 else:
                     perception.append(0)
         return perception
+
+    def get_predator_perception(self, organism, radius):
+        distance = self.height + self.width
+        nearest_predator = None
+        nearest_p_dx = 0
+        nearest_p_dy = 0
+
+        for predator in self.predators:
+            dx = predator.x - organism.x
+            dy = predator.y - organism.y
+
+            if abs(dx) <= radius and abs(dy) <= radius:
+                if abs(dx) + abs(dy) < distance:
+                    distance = abs(dx) + abs(dy)
+                    nearest_predator = predator
+                    nearest_p_dx = dx
+                    nearest_p_dy = dy
+
+        if nearest_predator is None:
+            return [0, 0, 0]
+
+        return [1, nearest_p_dx / radius, nearest_p_dy / radius]

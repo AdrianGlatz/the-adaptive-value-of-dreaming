@@ -115,35 +115,31 @@ class TestOrganism:
 
         expected_size = (
             (2 * organism.config.perception_radius + 1) ** 2
+            + 3
             + 1
             + organism.config.memory_length * len(DIRECTIONS)
         )
 
         width = 2 * radius + 1
         food_index = radius * width + radius + 1
-        energy_index = width**2
+        energy_index = width**2 + 3
 
         assert len(perception) == expected_size
         assert perception[food_index] == 1
+        assert perception[width**2 : width**2 + 3] == [0, 0, 0]
         assert perception[energy_index] == pytest.approx(0.5)
 
     def test_experience_buffer(self, monkeypatch):
         organism = create_organism()
         world = create_world()
 
-        monkeypatch.setattr(
-            organism.brain, "choose_action", lambda state, epsilon: 3
-        )
+        monkeypatch.setattr(organism.brain, "choose_action", lambda state, epsilon: 3)
 
-        state, action, reward = organism.thoughtful_move(
-            world, radius=2, epsilon=0.0
-        )
+        state, action, reward = organism.thoughtful_move(world, radius=2, epsilon=0.0)
 
         assert len(organism.experience_buffer) == 0
 
-        organism.store_experience(
-            state, action, reward, state.clone(), False
-        )
+        organism.store_experience(state, action, reward, state.clone(), False)
 
         assert len(organism.experience_buffer) == 1
 

@@ -14,6 +14,7 @@ class Simulation:
         self.config = config
         self.steps = 0
         self.predators = [predator] if predator is not None else []
+        self.world.predators = self.predators
 
     def step(self, training=True, auto_reset=True):
         if training:
@@ -63,9 +64,9 @@ class Simulation:
             if (self.steps + 1) % predator_config.move_interval == 0:
                 for predator in self.predators:
                     target = min(
-                        (o for o in self.organism if o.alive),
+                        (o for o in self.organisms if o.alive),
                         key=predator.distance_to,
-                        deafult=None,
+                        default=None,
                     )
                     predator.step(self.world, target)
 
@@ -89,15 +90,20 @@ class Simulation:
                     if done:
                         next_state = torch.zeros_like(state)
                     else:
-                        next_state = torch.tensor(organism.perceive(self.world, organism.range), dtype=torch.float32)
+                        next_state = torch.tensor(
+                            organism.perceive(self.world, organism.range),
+                            dtype=torch.float32,
+                        )
 
-                    organism.store_experience(state, action, rewards[i], next_state, done)
+                    organism.store_experience(
+                        state, action, rewards[i], next_state, done
+                    )
 
-                    if organism.alive or i in pending_experiences:
-                        organism.learn(self.config.dqn.gamma)
+                if organism.alive or i in pending_experiences:
+                    organism.learn(self.config.dqn.gamma)
 
-                if organism.alive:
-                    organism.update_sleep_state()
+            if organism.alive:
+                organism.update_sleep_state()
 
         self.steps += 1
         return rewards
@@ -124,6 +130,8 @@ def create_simulation(config: ExperimentConfig):
     if config.predator is not None and config.predator.enabled:
         predator = Predator((0, 0), config.predator)
 
-    organism = Organism(position, config.organism, config.dqn, config.reward, config.sleep)
+    organism = Organism(
+        position, config.organism, config.dqn, config.reward, config.sleep
+    )
 
     return Simulation(world, [organism], config, predator=predator)

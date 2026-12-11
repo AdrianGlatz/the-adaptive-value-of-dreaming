@@ -1,14 +1,15 @@
-import pytest
-
-from config import WorldConfig, PredatorConfig, DQNConfig, RewardConfig
+from config import WorldConfig, PredatorConfig
 from agents.predator import Predator
 from environment.world import World
+
 
 def create_predator(position=(1, 1)):
     return Predator(position, PredatorConfig(detection_range=2, policy="chase"))
 
+
 def create_world(width=5, height=5, seed=42):
     return World(WorldConfig(width=width, height=height), seed=seed)
+
 
 class TestPredator:
     def test_move(self):
@@ -54,4 +55,3 @@ class TestPredator:
 
         predator.reset()
         assert (predator.x, predator.y) == (1, 1)
-

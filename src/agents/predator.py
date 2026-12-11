@@ -10,7 +10,6 @@ class Predator:
         self.start_position = position
         self.config = config
 
-
     def move(self, direction, world):
         dx, dy = DIRECTIONS[direction]
         new_x = self.x + dx
@@ -21,7 +20,7 @@ class Predator:
             self.y = new_y
 
     def distance_to(self, organism):
-        return (abs(self.x - organism.x) + abs(self.y - organism.y))
+        return abs(self.x - organism.x) + abs(self.y - organism.y)
 
     def can_detect(self, organism):
         if organism is None or not organism.alive:
@@ -42,7 +41,6 @@ class Predator:
                 return "right" if dx > 0 else "left"
             else:
                 return "down" if dy > 0 else "up"
-
 
     def step(self, world, organism):
         action = self.choose_action(organism)

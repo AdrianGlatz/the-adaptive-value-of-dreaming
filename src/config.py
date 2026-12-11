@@ -3,11 +3,11 @@ from dataclasses import dataclass, field
 
 @dataclass
 class WorldConfig:
-    width: int = 50
-    height: int = 50
-    initial_food: int = 250
-    food_threshold: int = 240
-    food_refill: int = 10
+    width: int = 20
+    height: int = 20
+    initial_food: int = (width * height) * 0.1
+    food_threshold: int = initial_food * 0.95
+    food_refill: int = initial_food * 0.05
 
 
 @dataclass
@@ -16,7 +16,7 @@ class OrganismConfig:
     food_energy: int = 10
     move_energy: int = 1
 
-    perception_radius: int = 6
+    perception_radius: int = 4
     memory_length: int = 8
 
 
@@ -50,11 +50,12 @@ class SleepConfig:
     wake_duration: int = 100
     sleep_duration: int = 20
 
+
 @dataclass
 class PredatorConfig:
-    enabled: bool = False
-    detection_range: int = 5
-    memory_interval: int = 3
+    enabled: bool = True
+    detection_range: int = 6
+    move_interval: int = 2
     policy: str = "chase"
 
 
