@@ -37,6 +37,8 @@ class Simulation:
             if not organism.alive:
                 if auto_reset:
                     organism.reset()
+                    for predator in self.predators:
+                        predator.reset()
                 else:
                     rewards.append(None)
                     continue
@@ -109,7 +111,7 @@ class Simulation:
         return rewards
 
     def check_collision(self, organism):
-        if self.config.predator.enabled:
+        if self.config.predator is not None and self.config.predator.enabled:
             for predator in self.predators:
                 if predator.x == organism.x and predator.y == organism.y:
                     return True

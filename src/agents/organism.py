@@ -76,14 +76,14 @@ class Organism:
             return self.reward_config.border
 
     def random_move(self, world):
-        if self.energy < 0 or not self.alive:
+        if self.energy <= 0 or not self.alive:
             return
 
         direction = random.choice(list(DIRECTIONS.keys()))
         self.move(direction, world)
 
     def perceive(self, world, radius):
-        if self.energy < 0 or not self.alive:
+        if self.energy <= 0 or not self.alive:
             return None
         situation = world.get_perception(self, radius)
         situation.extend(world.get_predator_perception(self, radius))

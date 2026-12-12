@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 class WorldConfig:
     width: int = 20
     height: int = 20
-    initial_food: int = (width * height) * 0.1
-    food_threshold: int = initial_food * 0.95
-    food_refill: int = initial_food * 0.05
+    initial_food: int = 40
+    food_threshold: int = 38
+    food_refill: int = 10
 
 
 @dataclass
